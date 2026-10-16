@@ -27,8 +27,16 @@ go.work.sum
 # env file
 .env
 
+# scanner output
+vacancies.jsonl
+vacancies.html
+vacancies.marks.json
+
 # Editor/IDE
 # .idea/
 # .vscode/
 
 *.html
+
+# macOS
+.DS_Store
