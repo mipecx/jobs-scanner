@@ -89,7 +89,7 @@ func TestFormatSalary(t *testing.T) {
 	}{
 		{job{MinSalary: 100000, MaxSalary: 150000, Currency: "USD"}, "100000 – 150000 USD"},
 		{job{MinSalary: 17.84, MaxSalary: 25.5, Currency: "USD"}, "17.84 – 25.5 USD"},
-		{job{MinSalary: 5000, Currency: "eur"}, "от 5000 EUR"},
+		{job{MinSalary: 5000, Currency: "eur"}, "from 5000 EUR"},
 		{job{}, ""},
 	}
 	for _, c := range tests {

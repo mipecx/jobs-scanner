@@ -40,7 +40,7 @@ func WriteHTML(w io.Writer, records []Record, marks map[string]string) error {
 }
 
 const pageHTML = `<!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -157,15 +157,15 @@ const pageHTML = `<!doctype html>
     <span id="count" class="count"></span>
   </div>
   <div class="controls">
-    <input id="q" type="search" placeholder="поиск…">
-    <select id="source"><option value="">все источники</option></select>
+    <input id="q" type="search" placeholder="search…">
+    <select id="source"><option value="">all sources</option></select>
     <select id="view">
-      <option value="all">все</option>
-      <option value="shortlist">★ шорт-лист</option>
-      <option value="applied">✓ откликнулся</option>
-      <option value="hidden">✕ скрытые</option>
+      <option value="all">all</option>
+      <option value="shortlist">★ shortlist</option>
+      <option value="applied">✓ applied</option>
+      <option value="hidden">✕ hidden</option>
     </select>
-    <label class="min">скор ≥ <input id="minscore" type="number" value="0" min="0" max="100"></label>
+    <label class="min">score ≥ <input id="minscore" type="number" value="0" min="0" max="100"></label>
   </div>
 </header>
 <main>
@@ -178,16 +178,16 @@ const pageHTML = `<!doctype html>
       </colgroup>
       <thead>
         <tr>
-          <th data-key="score">Скор</th>
-          <th data-key="source">Источник</th>
-          <th data-key="title">Вакансия</th>
-          <th data-key="company">Компания</th>
-          <th data-key="salary">Доход</th>
-          <th data-key="location">Место</th>
-          <th data-key="experience">Опыт</th>
-          <th data-key="schedule">Формат</th>
-          <th data-key="published_at">Дата</th>
-          <th class="act" title="★ шорт-лист · ✓ откликнулся · ✕ скрыть">Отметки</th>
+          <th data-key="score">Score</th>
+          <th data-key="source">Source</th>
+          <th data-key="title">Vacancy</th>
+          <th data-key="company">Company</th>
+          <th data-key="salary">Salary</th>
+          <th data-key="location">Location</th>
+          <th data-key="experience">Experience</th>
+          <th data-key="schedule">Schedule</th>
+          <th data-key="published_at">Date</th>
+          <th class="act" title="★ shortlist · ✓ applied · ✕ hide">Marks</th>
         </tr>
       </thead>
       <tbody id="rows"></tbody>
@@ -271,7 +271,7 @@ const pageHTML = `<!doctype html>
     b.className = 'btn ' + cls + (on ? ' on' : '');
     b.type = 'button';
     b.textContent = label;
-    b.title = label === '★' ? 'шорт-лист' : label === '✓' ? 'откликнулся' : 'скрыть';
+    b.title = label === '★' ? 'shortlist' : label === '✓' ? 'applied' : 'hide';
     b.addEventListener('click', handler);
     return b;
   }
@@ -302,7 +302,7 @@ const pageHTML = `<!doctype html>
       if (r.url) {
         var a = document.createElement('a');
         a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = r.title || '(без названия)';
+        a.textContent = r.title || '(untitled)';
         tdTitle.appendChild(a);
       } else {
         tdTitle.textContent = r.title || '';
@@ -330,14 +330,14 @@ const pageHTML = `<!doctype html>
     });
     if (!list.length) {
       var tr = document.createElement('tr');
-      var td = cell('ничего не найдено', 'empty');
+      var td = cell('nothing found', 'empty');
       td.colSpan = 10;
       tr.appendChild(td);
       tbody.appendChild(tr);
     }
     var saved = rows.filter(function (r) { return status(r) === 'shortlist'; }).length;
     var hidden = rows.filter(function (r) { return status(r) === 'hidden'; }).length;
-    countEl.textContent = 'показано ' + list.length + ' из ' + rows.length +
+    countEl.textContent = 'showing ' + list.length + ' of ' + rows.length +
       ' · ★ ' + saved + ' · ✕ ' + hidden;
   }
 

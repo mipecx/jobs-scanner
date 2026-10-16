@@ -139,9 +139,9 @@ func formatSalary(j job) string {
 	case j.MinSalary > 0 && j.MaxSalary > 0:
 		return strings.TrimSpace(fmt.Sprintf("%s – %s %s", amount(j.MinSalary), amount(j.MaxSalary), currency))
 	case j.MinSalary > 0:
-		return strings.TrimSpace(fmt.Sprintf("от %s %s", amount(j.MinSalary), currency))
+		return strings.TrimSpace(fmt.Sprintf("from %s %s", amount(j.MinSalary), currency))
 	case j.MaxSalary > 0:
-		return strings.TrimSpace(fmt.Sprintf("до %s %s", amount(j.MaxSalary), currency))
+		return strings.TrimSpace(fmt.Sprintf("up to %s %s", amount(j.MaxSalary), currency))
 	default:
 		return ""
 	}
