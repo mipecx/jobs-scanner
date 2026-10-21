@@ -143,7 +143,7 @@ func write(out *os.File, format string, records []output.Record) error {
 		if err := enc.Encode(records); err != nil {
 			return fmt.Errorf("write output: %w", err)
 		}
-	default: // jsonl / ndjson
+	default: // JSONL / NDJSON
 		for _, r := range records {
 			if err := enc.Encode(r); err != nil {
 				return fmt.Errorf("write output: %w", err)
@@ -182,7 +182,7 @@ func filterRunners(runners []config.Runner, only string) []config.Runner {
 		return runners
 	}
 	want := make(map[string]bool)
-	for _, name := range strings.Split(only, ",") {
+	for name := range strings.SplitSeq(only, ",") {
 		if name = strings.ToLower(strings.TrimSpace(name)); name != "" {
 			want[name] = true
 		}
