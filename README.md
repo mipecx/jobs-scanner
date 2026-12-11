@@ -1,5 +1,7 @@
 # jobs-scanner
 
+[![CI](https://github.com/mipecx/jobs-scanner/actions/workflows/ci.yml/badge.svg)](https://github.com/mipecx/jobs-scanner/actions/workflows/ci.yml)
+
 **Русский** · [English](README.en.md)
 
 Собирает Go/backend-вакансии с нескольких джоб-бордов в один отсортированный
