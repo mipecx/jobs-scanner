@@ -142,6 +142,22 @@ sources:
     max_pages: 3
     max_age_days: 60
 
+  # Hacker News "Ask HN: Who is hiring?": the two latest monthly threads, top-level
+  # posts that mention Go (public Algolia API).
+  - type: hackernews
+    query: go
+    months: 2
+    max_pages: 2
+    max_age_days: 60
+
+  # Any RSS feed of job posts can be added here without code.
+  - type: rss
+    query: go
+    urls:
+      - https://nodesk.co/remote-jobs/index.xml
+      - https://jobspresso.co/feed/
+    max_age_days: 60
+
   # General IT channels: only posts that mention Go are kept.
   - type: telegram
     query: go

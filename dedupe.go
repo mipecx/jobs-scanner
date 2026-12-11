@@ -39,7 +39,32 @@ func urlKey(raw string) string {
 	if err != nil || u.Host == "" {
 		return ""
 	}
-	return strings.ToLower(strings.TrimPrefix(u.Host, "www.")) + strings.TrimRight(u.Path, "/")
+	key := strings.ToLower(strings.TrimPrefix(u.Host, "www.")) + strings.TrimRight(u.Path, "/")
+	// Some boards identify a post only by a query parameter (".../item?id=42"),
+	// so keep it, minus tracking parameters that differ between links to the
+	// same post. url.Values.Encode sorts the keys, which keeps the key stable.
+	q := u.Query()
+	for name := range q {
+		if isTracking(name) {
+			q.Del(name)
+		}
+	}
+	if enc := q.Encode(); enc != "" {
+		key += "?" + enc
+	}
+	return key
+}
+
+func isTracking(name string) bool {
+	name = strings.ToLower(name)
+	if strings.HasPrefix(name, "utm_") {
+		return true
+	}
+	switch name {
+	case "ref", "source", "fbclid", "gclid", "yclid", "from", "hhtmfrom":
+		return true
+	}
+	return false
 }
 
 // contentKey fingerprints the start of the text, so a repost with a different

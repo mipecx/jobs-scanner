@@ -11,7 +11,7 @@ Collects Go/backend vacancies from several job boards into one sorted stream
 
 ## Features
 
-- **15 source types** in one uniform format: hh.ru, Хабр Карьера, getmatch,
+- **17 source types** in one uniform format: hh.ru, Хабр Карьера, getmatch,
   Работа России, golangprojects, wellfound, himalayas, remoteok, remotive,
   We Work Remotely, Jobicy, Arbeitnow, workingnomads, reddit — and **public
   Telegram channels** (a dozen Go and IT job channels in the shipped config).
@@ -25,6 +25,12 @@ Collects Go/backend vacancies from several job boards into one sorted stream
   ★ shortlist / ✓ applied / ✕ hide.
 - **Shared HTTP layer**: throttling, retries with backoff, `Retry-After`,
   HTTP(S) and SOCKS5 proxies.
+
+## Scheduled runs
+
+`-headless` turns off the web server and the browser (even if the config has
+`serve: true`) and only writes the result: `jobs-scanner -headless -out vacancies.json`.
+Use it from cron or launchd.
 
 ## Sources
 
@@ -45,6 +51,8 @@ Collects Go/backend vacancies from several job boards into one sorted stream
 | `trudvsem`           | trudvsem.ru          | open-data JSON `/api/v1/vacancies`       |
 | `getmatch`           | getmatch.ru          | JSON `/api/offers`, filtered locally     |
 | `telegram`           | public channels      | web preview `t.me/s/<channel>`           |
+| `hackernews`         | Hacker News          | "Ask HN: Who is hiring?" posts via the Algolia API |
+| `rss`                | any RSS feed         | list of `urls`, `query` filter on our side |
 
 ### Telegram channels
 

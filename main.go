@@ -28,19 +28,26 @@ func main() {
 	serve := flag.Bool("serve", false, "serve the review page on a local web server")
 	addr := flag.String("addr", "", "listen address for --serve (default 127.0.0.1:8080)")
 	open := flag.Bool("open", false, "open the review page in the browser")
+	headless := flag.Bool("headless", false, "only write results: no web server, no browser (for scheduled runs)")
 	flag.Parse()
+	if *headless {
+		*serve, *open = false, false
+	}
 
-	err := run(*configPath, *outPath, *htmlPath, *only, *serve, *addr, *open)
+	err := run(*configPath, *outPath, *htmlPath, *only, *serve, *addr, *open, *headless)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
 }
 
-func run(configPath, outPath, htmlPath, only string, serve bool, addr string, openPage bool) error {
+func run(configPath, outPath, htmlPath, only string, serve bool, addr string, openPage, headless bool) error {
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
+	}
+	if headless {
+		cfg.Output.Serve, cfg.Output.Open = false, false
 	}
 
 	runners, err := config.Build(cfg)

@@ -17,12 +17,14 @@ import (
 	"jobs_scanner/internal/source/getmatch"
 	"jobs_scanner/internal/source/golangprojects"
 	"jobs_scanner/internal/source/habr"
+	"jobs_scanner/internal/source/hackernews"
 	"jobs_scanner/internal/source/hhweb"
 	"jobs_scanner/internal/source/himalayas"
 	"jobs_scanner/internal/source/jobicy"
 	"jobs_scanner/internal/source/reddit"
 	"jobs_scanner/internal/source/remoteok"
 	"jobs_scanner/internal/source/remotive"
+	"jobs_scanner/internal/source/rssfeed"
 	"jobs_scanner/internal/source/telegram"
 	"jobs_scanner/internal/source/trudvsem"
 	"jobs_scanner/internal/source/wellfound"
@@ -59,7 +61,7 @@ type Output struct {
 type Source struct {
 	// Type selects the parser: hh, golangprojects, habr, workingnomads,
 	// wellfound, reddit, himalayas, telegram, remoteok, remotive,
-	// weworkremotely, jobicy, arbeitnow, trudvsem, getmatch.
+	// weworkremotely, jobicy, arbeitnow, trudvsem, getmatch, hackernews, rss.
 	Type string `yaml:"type"`
 	// Enabled defaults to true; set false to skip the source.
 	Enabled *bool `yaml:"enabled"`
@@ -97,6 +99,8 @@ type Source struct {
 	Categories []string `yaml:"categories"` // weworkremotely feed slugs
 	Category   string   `yaml:"category"`   // remotive category slug
 	Geo        string   `yaml:"geo"`        // jobicy region
+	Months     int      `yaml:"months"`     // hackernews: how many monthly threads
+	URLs       []string `yaml:"urls"`       // rss: absolute feed addresses
 
 	// MaxAgeDays drops vacancies published more than this many days ago
 	// (vacancies without a date are kept). Zero keeps everything.
@@ -279,6 +283,12 @@ func (s Source) build() (source.Fetcher, string, error) {
 
 	case "trudvsem":
 		return &trudvsem.Parser{Transport: tr, Query: s.Query, Remote: s.Remote, MaxPages: s.MaxPages}, "trudvsem", nil
+
+	case "rss":
+		return &rssfeed.Parser{Transport: tr, URLs: s.URLs, Query: s.Query}, "rss", nil
+
+	case "hackernews":
+		return &hackernews.Parser{Transport: tr, Query: s.Query, MaxPages: s.MaxPages, Months: s.Months}, "hackernews", nil
 
 	case "getmatch":
 		return &getmatch.Parser{Transport: tr, Query: s.Query, Remote: s.Remote, MaxPages: s.MaxPages}, "getmatch", nil

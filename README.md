@@ -11,7 +11,7 @@
 
 ## Возможности
 
-- **15 типов источников** в едином формате: hh.ru, Хабр Карьера, getmatch,
+- **17 типов источников** в едином формате: hh.ru, Хабр Карьера, getmatch,
   Работа России, golangprojects, wellfound, himalayas, remoteok, remotive,
   We Work Remotely, Jobicy, Arbeitnow, workingnomads, reddit — и **публичные
   Telegram-каналы** (в поставляемом конфиге около двух десятков каналов про Go и IT).
@@ -25,6 +25,12 @@
   отметки ★ шорт-лист / ✓ откликнулся / ✕ скрыть.
 - **Общий HTTP-слой**: троттлинг, ретраи с backoff, `Retry-After`,
   прокси HTTP(S) и SOCKS5.
+
+## Запуск по расписанию
+
+`-headless` выключает веб-сервер и браузер (даже если `serve: true` в конфиге)
+и только пишет результат: `jobs-scanner -headless -out vacancies.json`. Этот режим
+нужен для cron и launchd.
 
 ## Источники
 
@@ -45,6 +51,8 @@
 | `trudvsem`           | trudvsem.ru          | открытые данные, JSON `/api/v1/vacancies`|
 | `getmatch`           | getmatch.ru          | JSON `/api/offers`, фильтр у нас         |
 | `telegram`           | публичные каналы     | веб-превью `t.me/s/<канал>`              |
+| `hackernews`         | Hacker News          | посты «Ask HN: Who is hiring?» через Algolia API |
+| `rss`                | любая RSS-лента      | список `urls`, фильтр `query` у нас      |
 
 ### Telegram-каналы
 

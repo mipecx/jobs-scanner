@@ -116,7 +116,8 @@ func TestShippedConfig(t *testing.T) {
 func TestBuild_AllSourceTypes(t *testing.T) {
 	var sources []Source
 	for _, typ := range []string{"hh", "golangprojects", "habr", "workingnomads", "wellfound", "reddit", "himalayas",
-		"telegram", "remoteok", "remotive", "weworkremotely", "jobicy", "arbeitnow", "trudvsem", "getmatch"} {
+		"telegram", "remoteok", "remotive", "weworkremotely", "jobicy", "arbeitnow", "trudvsem", "getmatch",
+		"hackernews", "rss"} {
 		sources = append(sources, Source{Type: typ, Channels: []string{"go_vacancies"}, MaxAgeDays: 30})
 	}
 	runners, err := Build(&Config{Sources: sources})
