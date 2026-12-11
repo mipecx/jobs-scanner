@@ -23,6 +23,7 @@ var _ source.Fetcher = (*Parser)(nil)
 
 const (
 	DefaultBaseURL = "https://himalayas.app"
+	searchPath     = "/jobs/api/search"
 	jobsPath       = "/jobs/api"
 	pageSize       = 100
 
@@ -54,16 +55,27 @@ func (p *Parser) Fetch(ctx context.Context) ([]model.Vacancy, error) {
 	matcher := source.NewMatcher(p.Query)
 	pages := p.maxPages()
 
+	// With a query use the server-side search: the plain feed has no filter, so
+	// a rare keyword like "go" matched almost nothing in the newest page.
+	search := strings.TrimSpace(p.Query) != ""
+
 	var vacancies []model.Vacancy
 	cursor := ""
 	for i := 0; i < pages; i++ {
 		params := url.Values{}
-		params.Set("limit", strconv.Itoa(pageSize))
-		if cursor != "" {
-			params.Set("cursor", cursor)
+		path := jobsPath
+		if search {
+			path = searchPath
+			params.Set("q", strings.TrimSpace(p.Query))
+			params.Set("page", strconv.Itoa(i+1))
+		} else {
+			params.Set("limit", strconv.Itoa(pageSize))
+			if cursor != "" {
+				params.Set("cursor", cursor)
+			}
 		}
 
-		body, err := client.Get(ctx, jobsPath, params)
+		body, err := client.Get(ctx, path, params)
 		if err != nil {
 			return nil, err
 		}
@@ -77,16 +89,18 @@ func (p *Parser) Fetch(ctx context.Context) ([]model.Vacancy, error) {
 
 		for _, j := range resp.Jobs {
 			description := source.HTMLToText(j.Description)
-			if !source.MatchAny(matcher, j.Title, j.CompanyName, strings.Join(j.Categories, " ")) {
+			if !search && !source.MatchAny(matcher, j.Title, j.CompanyName, strings.Join(j.Categories, " ")) {
 				continue
 			}
 			vacancies = append(vacancies, j.toVacancy(description))
 		}
 
-		if resp.NextCursor == "" {
-			break
+		if !search {
+			if resp.NextCursor == "" {
+				break
+			}
+			cursor = resp.NextCursor
 		}
-		cursor = resp.NextCursor
 	}
 	return vacancies, nil
 }

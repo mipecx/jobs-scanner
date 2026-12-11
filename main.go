@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"jobs_scanner/internal/config"
 	"jobs_scanner/internal/output"
@@ -119,18 +120,33 @@ func run(configPath, outPath, htmlPath, only string, serve bool, addr string, op
 
 func collect(ctx context.Context, runners []config.Runner, scorer *score.Scorer) []output.Record {
 	var records []output.Record
+	seen := newSeen()
 	for _, r := range runners {
 		vacancies, err := r.Fetcher.Fetch(ctx)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "source %s: %v\n", r.Name, err)
 			continue
 		}
-		fmt.Fprintf(os.Stderr, "source %s: %d vacancies\n", r.Name, len(vacancies))
+		kept, old, dups := 0, 0, 0
 		for _, v := range vacancies {
+			if r.MaxAge > 0 && !v.NormalizedAt.IsZero() && time.Since(v.NormalizedAt) > r.MaxAge {
+				old++
+				continue
+			}
+			if seen.dup(v) {
+				dups++
+				continue
+			}
 			rec := output.New(v)
 			rec.Score = scorer.Score(v)
 			records = append(records, rec)
+			kept++
 		}
+		fmt.Fprintf(os.Stderr, "source %s: %d vacancies", r.Name, kept)
+		if old > 0 || dups > 0 {
+			fmt.Fprintf(os.Stderr, " (%d too old, %d duplicates dropped)", old, dups)
+		}
+		fmt.Fprintln(os.Stderr)
 	}
 	return records
 }

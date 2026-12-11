@@ -11,8 +11,13 @@ Collects Go/backend vacancies from several job boards into one sorted stream
 
 ## Features
 
-- **7 sources** in one uniform format: hh.ru, golangprojects, Хабр Карьера,
-  workingnomads, wellfound, reddit, himalayas.
+- **15 source types** in one uniform format: hh.ru, Хабр Карьера, getmatch,
+  Работа России, golangprojects, wellfound, himalayas, remoteok, remotive,
+  We Work Remotely, Jobicy, Arbeitnow, workingnomads, reddit — and **public
+  Telegram channels** (a dozen Go and IT job channels in the shipped config).
+- **Cleanup across sources**: vacancies older than `max_age_days` are dropped,
+  and the same vacancy arriving twice (two boards, or reposted in several
+  Telegram channels) is kept once.
 - **Scoring 0..100**: keyword rules (including penalties for noise), a salary
   bonus and a recency bonus; results are sorted by score.
 - **Uniform output**: JSON Lines (default) or a single JSON array.
@@ -31,7 +36,43 @@ Collects Go/backend vacancies from several job boards into one sorted stream
 | `workingnomads`      | workingnomads.com    | JSON `/api/exposed_jobs/`                |
 | `wellfound`          | wellfound.com        | `__NEXT_DATA__` (Apollo cache)           |
 | `reddit`             | subreddit            | Atom `/r/<sub>/.rss`                     |
-| `himalayas`          | himalayas.app        | JSON `/jobs/api` (cursor pagination)     |
+| `himalayas`          | himalayas.app        | JSON `/jobs/api/search?q=` (paged)       |
+| `remoteok`           | remoteok.com         | JSON `/api`, filtered locally            |
+| `remotive`           | remotive.com         | JSON `/api/remote-jobs`                  |
+| `weworkremotely`     | weworkremotely.com   | RSS, one feed per category               |
+| `jobicy`             | jobicy.com           | JSON `/api/v2/remote-jobs`               |
+| `arbeitnow`          | arbeitnow.com        | JSON `/api/job-board-api` (paged)        |
+| `trudvsem`           | trudvsem.ru          | open-data JSON `/api/v1/vacancies`       |
+| `getmatch`           | getmatch.ru          | JSON `/api/offers`, filtered locally     |
+| `telegram`           | public channels      | web preview `t.me/s/<channel>`           |
+
+### Telegram channels
+
+The `telegram` source reads public channels through their web preview, so it
+needs no API key, bot or login. List channels under `channels`; each preview
+page holds about 20 posts, `max_pages` sets how far back to read and
+`max_age_days` drops stale posts. A channel only works if its preview is
+enabled (open `https://t.me/s/<channel>` in a browser to check).
+
+```yaml
+- type: telegram
+  channels: [go_vacancies, godevjob]   # channels about Go: keep every vacancy
+  max_pages: 3
+  max_age_days: 60
+
+- type: telegram
+  query: go                            # general IT channels: keep only posts that mention Go
+  channels: [backend_frontend_jobs, ITStartJob]
+```
+
+The post's first meaningful line becomes the title; salary, location, company,
+level and remote/office are taken from the usual `Salary:` / `📍` / `#remote`
+markers when present, and the full text is kept as the description. Posts that
+do not look like a vacancy (ads, digests) are skipped. Dead channels are
+reported and skipped without failing the run.
+
+`reddit` is disabled in the shipped config: reddit.com answers 404/429 to
+unauthenticated feed requests from many networks.
 
 ## Usage
 
@@ -112,7 +153,7 @@ Rules shipped in `config.yaml`:
 | Field        | Condition                                                              | Weight |
 | ------------ | ---------------------------------------------------------------------- | ------ |
 | `title`      | contains `go` / `golang`                                                | +45 |
-| `title`      | contains `junior` / `intern` / `стажёр`                                 | +20 |
+| `title`      | contains `junior` / `intern` / `стажёр` / `джун` / `trainee`            | +35 |
 | `experience` | contains `junior` / `no experience` / `без опыта` / `1-3`               | +10 |
 | `schedule`   | contains `remote` / `удалённо`                                          | +15 |
 | `location`   | contains `remote` / `удалённо`                                          | +10 |

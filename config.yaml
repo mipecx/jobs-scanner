@@ -23,7 +23,7 @@ scoring:
   rules:
     # Positive signals.
     - {field: title, contains: [go, golang], weight: 45}
-    - {field: title, contains: [junior, intern, стажер, стажёр], weight: 20}
+    - {field: title, contains: [junior, intern, стажер, стажёр, джун, trainee], weight: 35}
     - {field: experience, contains: [junior, no experience, без опыта, 1-3], weight: 10}
     - {field: schedule, contains: [remote, удалённо, удаленно], weight: 15}
     - {field: location, contains: [remote, удалённо, удаленно], weight: 10}
@@ -34,7 +34,11 @@ scoring:
     - {field: title, contains: [python, java, php, node, react, vue, angular, frontend, front-end, qa, тест, 1с, "c++", "c#", ".net", ruby, rust, kotlin, swift, ios, android], weight: -60}
     - {field: title, contains: [диспетчер, оператор, поддержк, курьер, водитель, продавец, кассир, логист, кладовщик, администратор, координатор, ассистент, рекрут, support, dispatcher, recruiter, sales, account, менедж, аналитик, маркет], weight: -60}
     # Penalize seniority above the target.
-    - {field: title, contains: [senior, lead, principal, architect, head], weight: -40}
+    - {field: title, contains: [senior, lead, principal, architect, head, staff, старший, ведущий, главный, руководитель, тимлид], weight: -40}
+    - {field: title, contains: [middle, мидл], weight: -10}
+    # Telegram and general boards mix languages: a post that never mentions Go
+    # anywhere is probably noise.
+    - {field: any, absent: [go, golang], weight: -40}
 
 sources:
   # hh.ru website (server-rendered HTML, 20 cards per page).
@@ -65,12 +69,95 @@ sources:
     role: backend-engineer
     query: ""
 
-  # r/golang Atom feed; keywords keep only hiring-ish posts.
+  # r/golang Atom feed; keywords keep only hiring-ish posts. Disabled by default:
+  # reddit.com answers 404/429 to unauthenticated feed requests from many networks.
   - type: reddit
+    enabled: false
     subreddit: golang
     keywords: [hiring, job, vacanc, вакансии]
 
-  # himalayas.app JSON feed (no server-side search, so Go yield is low).
+  # himalayas.app server-side search.
   - type: himalayas
+    query: golang
+    max_pages: 3
+
+  # --- More job boards -------------------------------------------------------
+
+  # remoteok.com JSON API (all remote; ~100 newest jobs, filtered locally).
+  - type: remoteok
     query: go
+
+  # remotive.com API.
+  - type: remotive
+    query: golang
+    category: software-dev
+
+  # We Work Remotely RSS, one request per category.
+  - type: weworkremotely
+    query: go
+    categories:
+      - remote-back-end-programming-jobs
+      - remote-full-stack-programming-jobs
+      - remote-devops-sysadmin-jobs
+
+  # jobicy.com remote jobs API.
+  - type: jobicy
+    query: golang
+
+  # arbeitnow.com: Germany and remote jobs in Europe; no search, filtered locally.
+  - type: arbeitnow
+    query: go
+    remote: true
     max_pages: 5
+
+  # Rabota Rossii (trudvsem.ru), the federal portal's open data. Small volume.
+  - type: trudvsem
+    query: golang
+    max_pages: 2
+
+  # getmatch.ru: IT jobs with salaries; filtered locally on position and skills.
+  - type: getmatch
+    query: go
+    remote: true
+
+  # --- Telegram channels -----------------------------------------------------
+  # Public channels are read through their web preview (t.me/s/<channel>): no
+  # login or API key. Only channels with the preview enabled work. Each page has
+  # about 20 posts; max_pages sets how far back to read and max_age_days drops
+  # stale posts. Reposts across channels are removed automatically.
+
+  # Channels about Go: every vacancy post is kept.
+  - type: telegram
+    channels:
+      - go_vacancies
+      - godevjob
+      - GolangJobsit
+      - runello_rus_goland
+      - forgoandrust
+      - golang_job
+    max_pages: 3
+    max_age_days: 60
+
+  # General IT channels: only posts that mention Go are kept.
+  - type: telegram
+    query: go
+    channels:
+      - runello_rus_backend
+      - backend_frontend_jobs
+      - cryptoDevJobs
+      - opento_dev
+      - young_june
+      - jobforjunior
+      - jobs_juniors_remote
+      - juniors_rabota_jobs
+      - juniors_intern_developers
+      - ITStartJob
+      - Remoteit
+      - getitrussia
+      - progjob
+      - youritjob
+      - it_vakansii_jobs
+      - geekjobs
+      - remotegeekjob
+    max_pages: 5
+    max_age_days: 45

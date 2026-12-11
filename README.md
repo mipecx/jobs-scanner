@@ -11,8 +11,13 @@
 
 ## Возможности
 
-- **7 источников** в едином формате: hh.ru, golangprojects, Хабр Карьера,
-  workingnomads, wellfound, reddit, himalayas.
+- **15 типов источников** в едином формате: hh.ru, Хабр Карьера, getmatch,
+  Работа России, golangprojects, wellfound, himalayas, remoteok, remotive,
+  We Work Remotely, Jobicy, Arbeitnow, workingnomads, reddit — и **публичные
+  Telegram-каналы** (в поставляемом конфиге около двух десятков каналов про Go и IT).
+- **Чистка между источниками**: вакансии старше `max_age_days` отбрасываются,
+  а одна и та же вакансия, пришедшая дважды (с двух бордов или репостом в
+  нескольких каналах), остаётся одна.
 - **Скоринг 0..100**: правила по ключевым словам (в т.ч. штрафы за мусор),
   бонус за зарплату и за свежесть; сортировка по скору.
 - **Единый вывод**: JSON Lines (по умолчанию) или один JSON-массив.
@@ -31,7 +36,43 @@
 | `workingnomads`      | workingnomads.com    | JSON `/api/exposed_jobs/`                |
 | `wellfound`          | wellfound.com        | `__NEXT_DATA__` (Apollo-кеш)             |
 | `reddit`             | сабреддит            | Atom `/r/<sub>/.rss`                     |
-| `himalayas`          | himalayas.app        | JSON `/jobs/api` (курсорная пагинация)   |
+| `himalayas`          | himalayas.app        | JSON `/jobs/api/search?q=` (постранично) |
+| `remoteok`           | remoteok.com         | JSON `/api`, фильтр на нашей стороне     |
+| `remotive`           | remotive.com         | JSON `/api/remote-jobs`                  |
+| `weworkremotely`     | weworkremotely.com   | RSS, по ленте на категорию               |
+| `jobicy`             | jobicy.com           | JSON `/api/v2/remote-jobs`               |
+| `arbeitnow`          | arbeitnow.com        | JSON `/api/job-board-api` (постранично)  |
+| `trudvsem`           | trudvsem.ru          | открытые данные, JSON `/api/v1/vacancies`|
+| `getmatch`           | getmatch.ru          | JSON `/api/offers`, фильтр у нас         |
+| `telegram`           | публичные каналы     | веб-превью `t.me/s/<канал>`              |
+
+### Telegram-каналы
+
+Источник `telegram` читает публичные каналы через их веб-превью: ключ API,
+бот и логин не нужны. Каналы перечисляются в `channels`; на странице превью
+около 20 постов, `max_pages` задаёт глубину, `max_age_days` отбрасывает
+старые посты. Канал работает, только если у него включено превью (проверь,
+открыв `https://t.me/s/<канал>` в браузере).
+
+```yaml
+- type: telegram
+  channels: [go_vacancies, godevjob]   # каналы про Go: берём все вакансии
+  max_pages: 3
+  max_age_days: 60
+
+- type: telegram
+  query: go                            # общие IT-каналы: только посты с упоминанием Go
+  channels: [backend_frontend_jobs, ITStartJob]
+```
+
+Заголовком становится первая содержательная строка поста; зарплата, место,
+компания, уровень и удалёнка берутся из привычных пометок (`Зарплата:`, `📍`,
+`#remote`), весь текст сохраняется как описание. Посты, не похожие на
+вакансию (реклама, дайджесты), пропускаются. Мёртвые каналы попадают в лог и
+не ломают запуск.
+
+`reddit` в поставляемом конфиге выключен: reddit.com отвечает 404/429 на
+запросы ленты без авторизации из многих сетей.
 
 ## Запуск
 
@@ -113,7 +154,7 @@ go run . --out vacancies.jsonl   # писать JSON Lines в файл (по у�
 | Поле         | Условие                                                              | Вес |
 | ------------ | -------------------------------------------------------------------- | --- |
 | `title`      | есть `go` / `golang`                                                  | +45 |
-| `title`      | есть `junior` / `intern` / `стажёр`                                   | +20 |
+| `title`      | есть `junior` / `intern` / `стажёр` / `джун` / `trainee`              | +35 |
 | `experience` | есть `junior` / `no experience` / `без опыта` / `1-3`                 | +10 |
 | `schedule`   | есть `remote` / `удалённо`                                            | +15 |
 | `location`   | есть `remote` / `удалённо`                                            | +10 |

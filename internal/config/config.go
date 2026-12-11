@@ -13,12 +13,20 @@ import (
 
 	"jobs_scanner/internal/score"
 	"jobs_scanner/internal/source"
+	"jobs_scanner/internal/source/arbeitnow"
+	"jobs_scanner/internal/source/getmatch"
 	"jobs_scanner/internal/source/golangprojects"
 	"jobs_scanner/internal/source/habr"
 	"jobs_scanner/internal/source/hhweb"
 	"jobs_scanner/internal/source/himalayas"
+	"jobs_scanner/internal/source/jobicy"
 	"jobs_scanner/internal/source/reddit"
+	"jobs_scanner/internal/source/remoteok"
+	"jobs_scanner/internal/source/remotive"
+	"jobs_scanner/internal/source/telegram"
+	"jobs_scanner/internal/source/trudvsem"
 	"jobs_scanner/internal/source/wellfound"
+	"jobs_scanner/internal/source/weworkremotely"
 	"jobs_scanner/internal/source/workingnomads"
 )
 
@@ -50,7 +58,8 @@ type Output struct {
 // are ignored.
 type Source struct {
 	// Type selects the parser: hh, golangprojects, habr, workingnomads,
-	// wellfound, reddit, himalayas.
+	// wellfound, reddit, himalayas, telegram, remoteok, remotive,
+	// weworkremotely, jobicy, arbeitnow, trudvsem, getmatch.
 	Type string `yaml:"type"`
 	// Enabled defaults to true; set false to skip the source.
 	Enabled *bool `yaml:"enabled"`
@@ -83,12 +92,23 @@ type Source struct {
 	Role        string   `yaml:"role"` // wellfound role slug
 	Subreddit   string   `yaml:"subreddit"`
 	Keywords    []string `yaml:"keywords"`
+
+	Channels   []string `yaml:"channels"`   // telegram channel usernames
+	Categories []string `yaml:"categories"` // weworkremotely feed slugs
+	Category   string   `yaml:"category"`   // remotive category slug
+	Geo        string   `yaml:"geo"`        // jobicy region
+
+	// MaxAgeDays drops vacancies published more than this many days ago
+	// (vacancies without a date are kept). Zero keeps everything.
+	MaxAgeDays int `yaml:"max_age_days"`
 }
 
 // Runner pairs a configured source with the name used in logs.
 type Runner struct {
 	Name    string
 	Fetcher source.Fetcher
+	// MaxAge drops older vacancies; zero keeps everything.
+	MaxAge time.Duration
 }
 
 // Load reads and parses the YAML file at path.
@@ -117,7 +137,10 @@ func Build(cfg *Config) ([]Runner, error) {
 		if err != nil {
 			return nil, fmt.Errorf("config: source #%d: %w", i+1, err)
 		}
-		runners = append(runners, Runner{Name: name, Fetcher: fetcher})
+		if s.MaxAgeDays < 0 {
+			return nil, fmt.Errorf("config: source #%d: max_age_days must not be negative", i+1)
+		}
+		runners = append(runners, Runner{Name: name, Fetcher: fetcher, MaxAge: time.Duration(s.MaxAgeDays) * 24 * time.Hour})
 	}
 	return runners, nil
 }
@@ -126,6 +149,14 @@ func (s Source) build() (source.Fetcher, string, error) {
 	opts, err := s.transport()
 	if err != nil {
 		return nil, "", err
+	}
+
+	tr := source.Transport{
+		BaseURL:     s.BaseURL,
+		UserAgent:   s.UserAgent,
+		ProxyURL:    s.ProxyURL,
+		MinInterval: opts.minInterval,
+		MaxRetries:  opts.maxRetries,
 	}
 
 	switch strings.ToLower(strings.TrimSpace(s.Type)) {
@@ -221,6 +252,36 @@ func (s Source) build() (source.Fetcher, string, error) {
 			MinInterval: opts.minInterval,
 			MaxRetries:  opts.maxRetries,
 		}, "himalayas", nil
+
+	case "telegram":
+		return &telegram.Parser{
+			Transport: tr,
+			Channels:  s.Channels,
+			Query:     s.Query,
+			MaxPages:  s.MaxPages,
+			MaxAge:    time.Duration(s.MaxAgeDays) * 24 * time.Hour,
+		}, "telegram", nil
+
+	case "remoteok":
+		return &remoteok.Parser{Transport: tr, Query: s.Query}, "remoteok", nil
+
+	case "remotive":
+		return &remotive.Parser{Transport: tr, Query: s.Query, Category: s.Category}, "remotive", nil
+
+	case "weworkremotely":
+		return &weworkremotely.Parser{Transport: tr, Query: s.Query, Categories: s.Categories}, "weworkremotely", nil
+
+	case "jobicy":
+		return &jobicy.Parser{Transport: tr, Query: s.Query, Geo: s.Geo}, "jobicy", nil
+
+	case "arbeitnow":
+		return &arbeitnow.Parser{Transport: tr, Query: s.Query, Remote: s.Remote, MaxPages: s.MaxPages}, "arbeitnow", nil
+
+	case "trudvsem":
+		return &trudvsem.Parser{Transport: tr, Query: s.Query, Remote: s.Remote, MaxPages: s.MaxPages}, "trudvsem", nil
+
+	case "getmatch":
+		return &getmatch.Parser{Transport: tr, Query: s.Query, Remote: s.Remote, MaxPages: s.MaxPages}, "getmatch", nil
 
 	case "":
 		return nil, "", fmt.Errorf("missing source type")

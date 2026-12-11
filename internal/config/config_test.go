@@ -108,3 +108,39 @@ func TestShippedConfig(t *testing.T) {
 		t.Fatal("config.yaml produced no sources")
 	}
 }
+
+func TestBuild_AllSourceTypes(t *testing.T) {
+	var sources []Source
+	for _, typ := range []string{"hh", "golangprojects", "habr", "workingnomads", "wellfound", "reddit", "himalayas",
+		"telegram", "remoteok", "remotive", "weworkremotely", "jobicy", "arbeitnow", "trudvsem", "getmatch"} {
+		sources = append(sources, Source{Type: typ, Channels: []string{"go_vacancies"}, MaxAgeDays: 30})
+	}
+	runners, err := Build(&Config{Sources: sources})
+	if err != nil {
+		t.Fatalf("Build() error = %v", err)
+	}
+	if len(runners) != len(sources) {
+		t.Fatalf("built %d runners, want %d", len(runners), len(sources))
+	}
+	for _, r := range runners {
+		if r.MaxAge != 30*24*time.Hour {
+			t.Errorf("%s: MaxAge = %v, want 30 days", r.Name, r.MaxAge)
+		}
+	}
+}
+
+func TestBuild_RejectsNegativeMaxAge(t *testing.T) {
+	if _, err := Build(&Config{Sources: []Source{{Type: "remoteok", MaxAgeDays: -1}}}); err == nil {
+		t.Error("Build() accepted a negative max_age_days")
+	}
+}
+
+func TestShippedConfigBuilds(t *testing.T) {
+	cfg, err := Load("../../config.yaml")
+	if err != nil {
+		t.Fatalf("Load(config.yaml) error = %v", err)
+	}
+	if _, err := Build(cfg); err != nil {
+		t.Fatalf("Build(shipped config) error = %v", err)
+	}
+}

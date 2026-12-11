@@ -99,15 +99,45 @@ func TestFormatSalary(t *testing.T) {
 	}
 }
 
-func TestFetchQueryFilter(t *testing.T) {
-	srv := newFeedServer(t)
+// With a query the parser uses the server-side search endpoint, pages by number
+// and trusts the server's filtering.
+func TestFetchQueryUsesSearchEndpoint(t *testing.T) {
+	var pages []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/jobs/api/search" {
+			t.Errorf("path = %q, want /jobs/api/search", r.URL.Path)
+		}
+		if got := r.URL.Query().Get("q"); got != "golang" {
+			t.Errorf("q = %q, want golang", got)
+		}
+		pages = append(pages, r.URL.Query().Get("page"))
+		if r.URL.Query().Get("page") == "1" {
+			_, _ = w.Write([]byte(page1))
+			return
+		}
+		_, _ = w.Write([]byte(`{"jobs":[]}`)) // an empty page ends the loop
+	}))
+	t.Cleanup(srv.Close)
 
-	p := &Parser{Query: "go", MaxPages: 2, BaseURL: srv.URL, MinInterval: -1}
+	p := &Parser{Query: "golang", MaxPages: 5, BaseURL: srv.URL, MinInterval: -1}
 	got, err := p.Fetch(context.Background())
 	if err != nil {
 		t.Fatalf("Fetch() error = %v", err)
 	}
 	if len(got) != 1 || got[0].Title != "Senior Go Engineer" {
-		t.Fatalf("got %+v, want only the Go job", got)
+		t.Fatalf("got %+v, want the single search result", got)
+	}
+	if len(pages) != 2 || pages[0] != "1" || pages[1] != "2" {
+		t.Errorf("requested pages %v, want [1 2]", pages)
+	}
+}
+
+func TestFetchWithoutQueryFiltersNothing(t *testing.T) {
+	srv := newFeedServer(t)
+
+	p := &Parser{MaxPages: 2, BaseURL: srv.URL, MinInterval: -1}
+	got, err := p.Fetch(context.Background())
+	if err != nil || len(got) != 2 {
+		t.Fatalf("Fetch() = %d vacancies, %v; want both jobs", len(got), err)
 	}
 }
