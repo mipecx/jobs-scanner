@@ -11,12 +11,12 @@ import (
 func TestFetch(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tags := r.URL.Query().Get("tags")
-		switch {
-		case tags == "story,author_whoishiring":
+		switch tags {
+		case "story,author_whoishiring":
 			_, _ = w.Write([]byte(`{"hits":[
 			 {"objectID":"200","title":"Ask HN: Who wants to be hired? (December 2026)"},
 			 {"objectID":"100","title":"Ask HN: Who is hiring? (December 2026)"}]}`))
-		case tags == "comment,story_100":
+		case "comment,story_100":
 			_, _ = w.Write([]byte(`{"nbPages":1,"hits":[
 			 {"objectID":"1","parent_id":100,"created_at":"2026-12-02T10:00:00Z","comment_text":"Acme | Go Backend Engineer | Remote (EU) | $120k<p>We build payments in Go and Postgres."},
 			 {"objectID":"2","parent_id":100,"created_at":"2026-12-02T11:00:00Z","comment_text":"Beta | Designer | NYC onsite<p>Figma."},
