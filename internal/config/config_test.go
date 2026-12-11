@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"jobs_scanner/internal/model"
+	"jobs_scanner/internal/score"
 )
 
 func writeTemp(t *testing.T, content string) string {
@@ -143,5 +146,41 @@ func TestShippedConfigBuilds(t *testing.T) {
 	}
 	if _, err := Build(cfg); err != nil {
 		t.Fatalf("Build(shipped config) error = %v", err)
+	}
+}
+
+// The search is for remote work: with the shipped rules an office-only or
+// hybrid post must rank below an otherwise identical remote one.
+func TestShippedScoring_PrefersRemote(t *testing.T) {
+	cfg, err := Load("../../config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scorer, err := score.New(cfg.Scoring)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := model.Vacancy{Title: "Junior Go Developer", Description: "Go, PostgreSQL, REST API", NormalizedAt: time.Now()}
+	score := func(mutate func(*model.Vacancy)) int {
+		v := base
+		mutate(&v)
+		return scorer.Score(v)
+	}
+
+	remote := score(func(v *model.Vacancy) { v.Schedule = "удалённо (remote)" })
+	hybrid := score(func(v *model.Vacancy) {
+		v.Schedule = "гибрид (hybrid)"
+		v.Description += " офис в Минске"
+	})
+	office := score(func(v *model.Vacancy) { v.Schedule = "офис (office)"; v.Description += " офис в Москве" })
+	silent := score(func(*model.Vacancy) {}) // never mentions where the work is done
+
+	if remote < 85 {
+		t.Errorf("remote junior Go = %d, want a top score", remote)
+	}
+	for name, got := range map[string]int{"hybrid": hybrid, "office": office, "no remote mention": silent} {
+		if got > remote-30 {
+			t.Errorf("%s = %d, want at least 30 below remote (%d)", name, got, remote)
+		}
 	}
 }
