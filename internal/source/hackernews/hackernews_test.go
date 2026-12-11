@@ -51,3 +51,10 @@ func TestToVacancyOnsite(t *testing.T) {
 		t.Errorf("vacancy = %+v", v)
 	}
 }
+
+func TestToVacancyHybrid(t *testing.T) {
+	v := toVacancy("8", "2026-12-02T10:00:00Z", "Delta | Engineer | ONSITE (hybrid: remote most of the week)\nDetails")
+	if v.Schedule != "hybrid" {
+		t.Errorf("schedule = %q, want hybrid", v.Schedule)
+	}
+}

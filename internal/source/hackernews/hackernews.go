@@ -167,9 +167,13 @@ func toVacancy(id, createdAt, text string) model.Vacancy {
 		}
 	}
 
+	// A header that names on-site or hybrid work is not a remote post, even if
+	// it also mentions remote ("ONSITE (hybrid: remote most of the week)").
 	schedule := ""
 	switch {
-	case onsiteRe.MatchString(first) && !remoteRe.MatchString(first):
+	case onsiteRe.MatchString(first) && remoteRe.MatchString(first):
+		schedule = "hybrid"
+	case onsiteRe.MatchString(first):
 		schedule = "onsite"
 	case remoteRe.MatchString(first):
 		schedule = "remote"
